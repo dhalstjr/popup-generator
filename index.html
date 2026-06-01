@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>바로그 이벤트 팝업 생성기 v2</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html,body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#F5F5F7;color:#1D1D1F;-webkit-font-smoothing:antialiased;}
+  body{display:flex;flex-direction:column;min-height:100vh;}
+  header{background:#1D1D1F;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  header .left{display:flex;align-items:center;gap:10px;}
+  header h1{font-size:17px;font-weight:700;letter-spacing:-0.3px;}
+  header .badge{background:#FFE066;color:#1D1D1F;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;}
+  header .right{display:flex;gap:6px;}
+  header button{background:#2C2C2E;color:#fff;border:1px solid #3A3A3C;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;transition:all 0.12s;}
+  header button:hover{background:#3A3A3C;}
+  header button.primary{background:#FFE066;color:#1D1D1F;border-color:#FFE066;font-weight:700;}
+  header button.primary:hover{background:#FFD43B;}
+  main{display:grid;grid-template-columns:420px 1fr;flex:1;min-height:0;}
+  aside{background:#fff;border-right:1px solid #E5E5EA;overflow-y:auto;max-height:calc(100vh - 52px);}
+  section.preview{padding:24px;display:flex;flex-direction:column;align-items:center;gap:16px;overflow-y:auto;max-height:calc(100vh - 52px);background:linear-gradient(135deg,#F5F5F7,#EFEFF4);}
+  .panel{padding:16px 18px;border-bottom:1px solid #F0F0F2;}
+  .panel h2{font-size:11px;font-weight:800;color:#8E8E93;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;}
+  label{display:block;font-size:12px;font-weight:600;color:#1D1D1F;margin-bottom:5px;}
+  input[type="text"],input[type="url"],select,textarea{width:100%;padding:8px 10px;border:1px solid #D2D2D7;border-radius:6px;font-size:13px;font-family:inherit;background:#fff;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#1D1D1F;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .field{margin-bottom:8px;}
+  .help{font-size:11px;color:#8E8E93;line-height:1.5;margin-top:3px;}
+  .ratio-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+  .ratio-btn{padding:8px 4px;border:1.5px solid #D2D2D7;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;text-align:center;font-family:inherit;}
+  .ratio-btn.active{background:#1D1D1F;color:#fff;border-color:#1D1D1F;}
+  .ratio-btn small{display:block;font-size:9px;color:#8E8E93;font-weight:500;margin-top:2px;}
+  .ratio-btn.active small{color:#C7C7CC;}
+  .col-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+  .col-btn{padding:7px;border:1.5px solid #D2D2D7;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;text-align:center;font-family:inherit;}
+  .col-btn.active{background:#1D1D1F;color:#fff;border-color:#1D1D1F;}
+  .color-row{display:flex;gap:6px;align-items:center;}
+  .color-row input[type="color"]{width:38px;height:32px;border:1px solid #D2D2D7;border-radius:6px;cursor:pointer;padding:2px;}
+  .card-item{background:#FAFAFC;border:1px solid #E5E5EA;border-radius:10px;margin-bottom:10px;overflow:hidden;}
+  .card-item.accent{border-color:#0066FF;box-shadow:0 0 0 2px rgba(0,102,255,0.1);}
+  .card-head{padding:10px 12px;display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid #F0F0F2;cursor:pointer;user-select:none;}
+  .card-head .name{flex:1;font-size:13px;font-weight:700;color:#1D1D1F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .card-head .count{font-size:10px;color:#8E8E93;background:#F0F0F2;padding:2px 7px;border-radius:99px;font-weight:600;}
+  .card-head .toggle{font-size:11px;color:#8E8E93;transition:transform 0.15s;}
+  .card-item.open .card-head .toggle{transform:rotate(90deg);}
+  .card-body{padding:12px;display:none;}
+  .card-item.open .card-body{display:block;}
+  .icon-btn{background:transparent;border:1px solid transparent;width:26px;height:26px;border-radius:5px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center;color:#8E8E93;font-family:inherit;}
+  .icon-btn:hover{background:#F0F0F2;color:#1D1D1F;}
+  .icon-btn.danger:hover{background:#FFEBEE;color:#C62828;}
+  .row-list{margin:6px 0;}
+  .row-list .price-row{display:grid;grid-template-columns:1fr 60px 1fr 1fr 28px;gap:4px;margin-bottom:4px;align-items:center;}
+  .price-row input{padding:6px 7px;font-size:11px;border-radius:5px;}
+  .add-row-btn{width:100%;padding:6px;background:#fff;border:1px dashed #D2D2D7;border-radius:6px;cursor:pointer;font-size:11px;color:#6E6E73;font-family:inherit;}
+  .add-row-btn:hover{border-color:#1D1D1F;color:#1D1D1F;}
+  .checkbox-row{display:flex;align-items:center;gap:6px;margin:8px 0;}
+  .checkbox-row input{width:auto;}
+  .checkbox-row label{margin:0;font-size:12px;font-weight:500;cursor:pointer;}
+  .add-card-btn{width:100%;padding:12px;background:#FFE066;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;color:#1D1D1F;font-family:inherit;margin-top:4px;}
+  .add-card-btn:hover{background:#FFD43B;}
+  .preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .preset-btn{padding:8px;background:#fff;border:1px solid #D2D2D7;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;text-align:center;font-family:inherit;}
+  .preset-btn:hover{background:#F5F5F7;border-color:#1D1D1F;}
+  canvas{max-width:100%;max-height:calc(100vh - 100px);box-shadow:0 10px 40px rgba(0,0,0,0.12);border-radius:4px;background:#fff;}
+  .preview-actions{display:flex;gap:8px;}
+  .preview-actions button{background:#1D1D1F;color:#fff;border:none;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;}
+  .preview-actions button.secondary{background:#fff;color:#1D1D1F;border:1px solid #D2D2D7;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1D1D1F;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:100;}
+  .toast.show{opacity:1;}
+  .toast.error{background:#C62828;}
+  .toast.success{background:#2E7D32;}
+  .row-break-marker{padding:4px 8px;background:#FFF4B3;border-radius:4px;font-size:10px;color:#6E5D00;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="left">
+    <h1>바로그 이벤트 팝업 생성기</h1>
+    <span class="badge">v2.0</span>
+  </div>
+  <div class="right">
+    <button id="btnPresets">샘플 템플릿</button>
+    <button id="btnBackup">백업 저장</button>
+    <button id="btnRestore">백업 불러오기</button>
+    <button class="primary" id="btnDownload">다운로드</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" />
+  </div>
+</header>
+<main>
+  <aside id="aside"></aside>
+  <section class="preview">
+    <canvas id="canvas" width="1080" height="1080"></canvas>
+    <div class="preview-actions">
+      <button id="dlCurrent">현재 PNG</button>
+      <button class="secondary" id="dlAllRatios">3비율 ZIP</button>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<dialog id="presetDialog" style="border:none;border-radius:12px;padding:0;max-width:480px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+  <div style="padding:20px;">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:14px;">샘플 템플릿 선택</h3>
+    <p style="font-size:12px;color:#8E8E93;margin-bottom:14px;">현재 작업 내용을 덮어씁니다.</p>
+    <div class="preset-grid" id="presetGrid"></div>
+    <button style="margin-top:14px;width:100%;padding:10px;background:#F5F5F7;border:1px solid #D2D2D7;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:600;font-size:12px;" onclick="document.getElementById('presetDialog').close()">취소</button>
+  </div>
+</dialog>
+<script>
+const DEFAULT_DOC = () => ({
+  meta: { brand: "BAROG CLINIC", title: "바로그 강남점 1회체험가 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+  cards: []
+});
+let doc = DEFAULT_DOC();
+let openCardIds = new Set();
+
+const PRESETS = {
+  "1회체험가 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 1회체험가 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "토닝", subtitle: "", headerLabel: "첫시술 이벤트", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "48%", subLabel: "유효한가요", price: "5천원" }] },
+      { id: "c2", name: "코모공레이저", subtitle: "", headerLabel: "첫시술 이벤트", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "40%", subLabel: "유효한가요", price: "5만9천원" }] },
+      { id: "c3", name: "다크서클레이저", subtitle: "", headerLabel: "첫시술 이벤트", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "유효한가요", price: "14만9천원" }] },
+      { id: "c4", name: "아쿠아필", subtitle: "", headerLabel: "첫시술 이벤트", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "47%", subLabel: "유효한가요", price: "14만9천원" }] },
+      { id: "c5", name: "LDM", subtitle: "", headerLabel: "첫시술 이벤트", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "유효한가요", price: "14만9천원" }] },
+    ]
+  },
+  "티타늄 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 티타늄 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "티타늄", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "40%", discount: "", subLabel: "1회체험가 20샷", price: "19만9천원" },
+        { leftLabel: "42%", discount: "", subLabel: "20샷", price: "25만원" },
+        { leftLabel: "43%", discount: "", subLabel: "40샷", price: "45만원" },
+        { leftLabel: "45%", discount: "", subLabel: "60샷", price: "59만원" },
+        { leftLabel: "47%", discount: "", subLabel: "80샷", price: "79만원" },
+        { leftLabel: "48%", discount: "", subLabel: "100샷", price: "99만원" },
+      ]},
+      { id: "c2", name: "티타늄50k+온다50k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "", price: "99만원" }]},
+      { id: "c3", name: "올쎄라피프라임300샷+티타늄60k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "", price: "159만원" }]},
+      { id: "c4", name: "써마지 300샷+티타늄60k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "46%", subLabel: "", price: "159만원" }]},
+      { id: "c5", name: "올쎄라피프라임 300샷 + 온다 100k + 티타늄60k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "", price: "249만원" }]},
+      { id: "c6", name: "올쎄라피프라임 300샷 + 써마지 300샷 + 티타늄60k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "47%", subLabel: "", price: "299만원" }]},
+      { id: "c7", name: "올쎄라피프라임 300샷+써마지 300샷+티타늄100k+온다 100k", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: true, footer: "", rows: [{ leftLabel: "", discount: "48%", subLabel: "", price: "399만원" }]},
+    ]
+  },
+  "리프팅1 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 리프팅1 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "올리지오", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "42%", discount: "", subLabel: "100샷", price: "15만원" },
+        { leftLabel: "46%", discount: "", subLabel: "300샷", price: "41만9천원" },
+        { leftLabel: "46%", discount: "", subLabel: "600샷", price: "79만원" },
+      ]},
+      { id: "c2", name: "올리지오", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "43%", discount: "", subLabel: "300샷 3회", price: "125만원" },
+        { leftLabel: "45%", discount: "", subLabel: "600샷 3회", price: "235만원" },
+      ]},
+      { id: "c3", name: "올타이트리프팅", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "40%", discount: "", subLabel: "300샷", price: "25만원" },
+        { leftLabel: "45%", discount: "", subLabel: "600샷", price: "79만원" },
+      ]},
+      { id: "c4", name: "슈링크유니버스300샷+부스터300샷", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "45%", subLabel: "", price: "19만8천원" }]},
+      { id: "c5", name: "올리지오300샷+슈링크유니버스300샷+V라인보톡스", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "46%", subLabel: "", price: "59만원" }]},
+    ]
+  },
+  "리프팅2 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 리프팅2 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "인모드 두가지모드전체", subtitle: "(15분)", headerLabel: "", accent: true, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "40%", discount: "", subLabel: "1회", price: "15만원" },
+        { leftLabel: "45%", discount: "", subLabel: "5회", price: "69만원" },
+      ]},
+      { id: "c2", name: "인모드FX,FORMA+얼굴슬림주사", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "42%", discount: "", subLabel: "", price: "29만원" },
+        { leftLabel: "46%", discount: "", subLabel: "", price: "65만원" },
+      ]},
+      { id: "c3", name: "인모드FX+더블로300샷", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "46%", subLabel: "", price: "37만원" }]},
+      { id: "c4", name: "인모드FX 전체(7분)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [
+        { leftLabel: "42%", discount: "", subLabel: "1회", price: "7만원" },
+        { leftLabel: "45%", discount: "", subLabel: "5회", price: "30만원" },
+      ]},
+      { id: "c5", name: "인모드FORMA 전체(7분)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "45%", discount: "", subLabel: "", price: "9만원" },
+        { leftLabel: "47%", discount: "", subLabel: "", price: "40만원" },
+      ]},
+      { id: "c6", name: "인모드FX+슈링크유니버스300샷+V라인보톡스", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "42%", subLabel: "", price: "29만원" }]},
+      { id: "c7", name: "인모드FX(전체)+얼굴파워슬림컷주사+V라인보톡스", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: true, footer: "", rows: [{ leftLabel: "", discount: "44%", subLabel: "", price: "39만원" }]},
+    ]
+  },
+  "원데이 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 원데이 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "미백", subtitle: "(파코토닝+제네시스)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c2", name: "기미(IPL)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c3", name: "홍조", subtitle: "(엑셀v홍조모드+헬리오스레이저)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c4", name: "색소잡티", subtitle: "(헬리오스토닝+루비)", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "20만원" }]},
+      { id: "c5", name: "여드름 붉은자국", subtitle: "(엑셀v혈관모드+제네시스)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c6", name: "여드름", subtitle: "(카프리레이저+피지토닝+살균토닝)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c7", name: "모공", subtitle: "(엘트라이인레이저+모아셀)", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c8", name: "여드름 흉터", subtitle: "(뷰레인+제네시스)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "20만원" }]},
+    ]
+  },
+  "체형 이벤트": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 체형 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 3 },
+    cards: [
+      { id: "c1", name: "온다 바디", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "40%", discount: "", subLabel: "10k", price: "12만9천원" },
+        { leftLabel: "42%", discount: "", subLabel: "50k", price: "25만원" },
+        { leftLabel: "44%", discount: "", subLabel: "100k", price: "50만원" },
+        { leftLabel: "47%", discount: "", subLabel: "200k", price: "100만원" },
+        { leftLabel: "49%", discount: "", subLabel: "300k", price: "150만원" },
+      ]},
+      { id: "c2", name: "바디필링", subtitle: "(여드름,색소침착,흉터)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "", price: "14만9천원" }]},
+      { id: "c3", name: "바디슬림컷주사", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "44%", subLabel: "100CC", price: "25만원" }]},
+      { id: "c4", name: "바디파워슬림컷주사", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "44%", subLabel: "100CC", price: "25만원" }]},
+      { id: "c5", name: "다이어트 약처방", subtitle: "(2주간)", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [
+        { leftLabel: "41%", discount: "", subLabel: "2주간", price: "1만원" },
+        { leftLabel: "41%", discount: "", subLabel: "4주간", price: "2만원" },
+      ]},
+    ]
+  },
+  "제모(여성)": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 제모 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 1 },
+    cards: [
+      { id: "h1", name: "아포지 플러스 여성 제모 특가", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: true, isGroupHeader: true, footer: "", rows: [] },
+      { id: "c1", name: "종아리/팔하완/팔상완/허벅지 앞/허벅지 뒤(각각)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: true, footer: "", rows: [{ leftLabel: "", discount: "42%", subLabel: "5+5회", price: "29만원" }]},
+      { id: "c2", name: "겨드랑이/인중(각각)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: true, footer: "", rows: [{ leftLabel: "", discount: "44%", subLabel: "5+5회", price: "5만9천원" }]},
+    ]
+  },
+  "제모(남성)": {
+    meta: { brand: "BAROG CLINIC", title: "바로그 강남점 제모 이벤트", period: "2026.05.01 - 2026.05.31", periodSuffix: "기간내 내원한 고객", footer: "부가세 별도", themeColor: "#FFE066", ratio: "1:1", columns: 2 },
+    cards: [
+      { id: "h1", name: "아포지 플러스 남성 제모 특가", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: true, isGroupHeader: true, footer: "", rows: [] },
+      { id: "c1", name: "브라질리언 제모", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "*항문 추가시 +10만원", rows: [{ leftLabel: "", discount: "41%", subLabel: "5+5회", price: "59만원" }]},
+      { id: "c2", name: "겨드랑이/인중(각각)", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "*앞목 추가시 +10만원", rows: [{ leftLabel: "", discount: "44%", subLabel: "5+5회", price: "39만원" }]},
+      { id: "c3", name: "겨드랑이 제모", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: true, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "5+5회", price: "14만9천원" }]},
+      { id: "c4", name: "인중+턱끝 제모", subtitle: "", headerLabel: "", accent: false, rowBreakBefore: false, fullWidth: false, footer: "", rows: [{ leftLabel: "", discount: "43%", subLabel: "5+5회", price: "14만9천원" }]},
+    ]
+  },
+};
+
+const $ = id => document.getElementById(id);
+const uid = () => "c" + Math.random().toString(36).slice(2,9);
+function showToast(msg,type=""){const t=$("toast");t.textContent=msg;t.className="toast show "+type;setTimeout(()=>{t.className="toast";},2200);}
+function lighten(hex,amount){const n=parseInt(hex.replace("#",""),16);let r=(n>>16)+Math.round(255*amount);let g=((n>>8)&0xff)+Math.round(255*amount);let b=(n&0xff)+Math.round(255*amount);r=Math.min(255,Math.max(0,r));g=Math.min(255,Math.max(0,g));b=Math.min(255,Math.max(0,b));return `#${((r<<16)|(g<<8)|b).toString(16).padStart(6,"0")}`;}
+function darken(hex,amount){return lighten(hex,-amount);}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+
+function renderAside(){
+  const aside=$("aside");
+  aside.innerHTML=`
+    <div class="panel">
+      <h2>① 기본 정보</h2>
+      <div class="field"><label>상단 브랜드</label><input type="text" id="m_brand" value="${escapeHtml(doc.meta.brand)}"/></div>
+      <div class="field"><label>타이틀</label><input type="text" id="m_title" value="${escapeHtml(doc.meta.title)}"/></div>
+      <div class="field"><label>기간</label><input type="text" id="m_period" value="${escapeHtml(doc.meta.period)}"/></div>
+      <div class="field"><label>기간 부가설명</label><input type="text" id="m_periodSuffix" value="${escapeHtml(doc.meta.periodSuffix)}"/></div>
+      <div class="field"><label>하단 문구</label><input type="text" id="m_footer" value="${escapeHtml(doc.meta.footer)}"/></div>
+    </div>
+    <div class="panel">
+      <h2>② 디자인</h2>
+      <div class="field"><label>출력 비율</label>
+        <div class="ratio-buttons">
+          ${["1:1","4:5","9:16"].map(r=>`<button class="ratio-btn ${doc.meta.ratio===r?"active":""}" data-ratio="${r}">${r}<small>${r==="1:1"?"정방형":r==="4:5"?"세로형":"스토리"}</small></button>`).join("")}
+        </div>
+      </div>
+      <div class="field"><label>기본 열 수</label>
+        <div class="col-buttons">
+          ${[1,2,3,4].map(n=>`<button class="col-btn ${doc.meta.columns===n?"active":""}" data-col="${n}">${n}</button>`).join("")}
+        </div>
+      </div>
+      <div class="field"><label>테마 색상</label>
+        <div class="color-row">
+          <input type="color" id="m_themeColor" value="${doc.meta.themeColor}"/>
+          <input type="text" id="m_themeColorText" value="${doc.meta.themeColor}" style="flex:1;"/>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>③ 카드 (${doc.cards.length}개)</h2>
+      <div id="cardList"></div>
+      <button class="add-card-btn" id="addCardBtn">+ 카드 추가</button>
+    </div>`;
+  renderCardList();
+  bindMetaInputs();
+  bindRatioCol();
+}
+
+function renderCardList(){
+  const list=$("cardList");
+  list.innerHTML=doc.cards.map((card,idx)=>renderCardItem(card,idx)).join("");
+  bindCardEvents();
+}
+
+function renderCardItem(card,idx){
+  const isOpen=openCardIds.has(card.id);
+  const rowCount=(card.rows||[]).length;
+  const rowBreakBadge=card.rowBreakBefore?`<div class="row-break-marker">━ 행 줄바꿈 ━<button class="icon-btn danger" data-action="unbreak" data-id="${card.id}" style="background:transparent;">×</button></div>`:"";
+  return `
+    ${rowBreakBadge}
+    <div class="card-item ${isOpen?"open":""} ${card.accent?"accent":""}" data-id="${card.id}">
+      <div class="card-head" data-action="toggle" data-id="${card.id}">
+        <span class="toggle">▶</span>
+        <span class="name">${card.isGroupHeader?"🏷 ":""}${escapeHtml(card.name||"(이름 없음)")}</span>
+        ${!card.isGroupHeader?`<span class="count">${rowCount}줄</span>`:""}
+        <button class="icon-btn" data-action="up" data-id="${card.id}">▲</button>
+        <button class="icon-btn" data-action="down" data-id="${card.id}">▼</button>
+        <button class="icon-btn danger" data-action="delete" data-id="${card.id}">✕</button>
+      </div>
+      <div class="card-body">
+        <div class="field"><label>카드명</label><input type="text" data-bind="name" data-id="${card.id}" value="${escapeHtml(card.name||"")}"/></div>
+        ${!card.isGroupHeader?`
+          <div class="field"><label>부가설명</label><input type="text" data-bind="subtitle" data-id="${card.id}" value="${escapeHtml(card.subtitle||"")}" placeholder="(파코토닝+제네시스)"/></div>
+          <div class="field"><label>헤더 라벨</label><input type="text" data-bind="headerLabel" data-id="${card.id}" value="${escapeHtml(card.headerLabel||"")}" placeholder="첫시술 이벤트"/></div>
+          <div class="field"><label>카드 푸터(주석)</label><input type="text" data-bind="footer" data-id="${card.id}" value="${escapeHtml(card.footer||"")}" placeholder="*항문 추가시 +10만원"/></div>
+          <div class="checkbox-row"><input type="checkbox" id="acc_${card.id}" ${card.accent?"checked":""} data-bind="accent" data-id="${card.id}"/><label for="acc_${card.id}">강조 카드(파란 테두리)</label></div>
+          <div class="checkbox-row"><input type="checkbox" id="fw_${card.id}" ${card.fullWidth?"checked":""} data-bind="fullWidth" data-id="${card.id}"/><label for="fw_${card.id}">행 전체 너비</label></div>
+          <div class="checkbox-row"><input type="checkbox" id="rb_${card.id}" ${card.rowBreakBefore?"checked":""} data-bind="rowBreakBefore" data-id="${card.id}"/><label for="rb_${card.id}">새 행 시작</label></div>
+          <label style="margin-top:8px;">가격 행</label>
+          <div class="row-list" id="rows_${card.id}">
+            ${(card.rows||[]).map((r,ri)=>`
+              <div class="price-row">
+                <input type="text" placeholder="좌측라벨" data-rbind="leftLabel" data-id="${card.id}" data-ri="${ri}" value="${escapeHtml(r.leftLabel||"")}"/>
+                <input type="text" placeholder="할인%" data-rbind="discount" data-id="${card.id}" data-ri="${ri}" value="${escapeHtml(r.discount||"")}"/>
+                <input type="text" placeholder="소라벨" data-rbind="subLabel" data-id="${card.id}" data-ri="${ri}" value="${escapeHtml(r.subLabel||"")}"/>
+                <input type="text" placeholder="가격" data-rbind="price" data-id="${card.id}" data-ri="${ri}" value="${escapeHtml(r.price||"")}"/>
+                <button class="icon-btn danger" data-action="delrow" data-id="${card.id}" data-ri="${ri}">✕</button>
+              </div>`).join("")}
+          </div>
+          <button class="add-row-btn" data-action="addrow" data-id="${card.id}">+ 가격 행 추가</button>
+        `:`
+          <div class="checkbox-row"><input type="checkbox" id="rb_${card.id}" ${card.rowBreakBefore?"checked":""} data-bind="rowBreakBefore" data-id="${card.id}"/><label for="rb_${card.id}">새 행 시작</label></div>
+          <p class="help">그룹 헤더 라벨 박스로 표시됩니다.</p>
+        `}
+      </div>
+    </div>`;
+}
+
+function bindMetaInputs(){
+  ["brand","title","period","periodSuffix","footer"].forEach(k=>{$(`m_${k}`).oninput=e=>{doc.meta[k]=e.target.value;render();save();};});
+  $("m_themeColor").oninput=e=>{doc.meta.themeColor=e.target.value;$("m_themeColorText").value=e.target.value;render();save();};
+  $("m_themeColorText").oninput=e=>{if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)){doc.meta.themeColor=e.target.value;$("m_themeColor").value=e.target.value;render();save();}};
+  $("addCardBtn").onclick=()=>{const newCard={id:uid(),name:"새 카드",subtitle:"",headerLabel:"",accent:false,rowBreakBefore:false,fullWidth:false,footer:"",rows:[{leftLabel:"",discount:"40%",subLabel:"",price:"10만원"}]};doc.cards.push(newCard);openCardIds.add(newCard.id);renderCardList();render();save();};
+}
+
+function bindRatioCol(){
+  document.querySelectorAll(".ratio-btn").forEach(b=>{b.onclick=()=>{doc.meta.ratio=b.dataset.ratio;renderAside();render();save();};});
+  document.querySelectorAll(".col-btn").forEach(b=>{b.onclick=()=>{doc.meta.columns=parseInt(b.dataset.col);renderAside();render();save();};});
+}
+
+function bindCardEvents(){
+  document.querySelectorAll("[data-action]").forEach(el=>{
+    el.onclick=e=>{
+      e.stopPropagation();
+      const action=el.dataset.action,id=el.dataset.id,ri=el.dataset.ri;
+      const card=doc.cards.find(c=>c.id===id);
+      if(!card)return;
+      if(action==="toggle"){openCardIds.has(id)?openCardIds.delete(id):openCardIds.add(id);renderCardList();return;}
+      if(action==="delete"){if(!confirm("이 카드를 삭제할까요?"))return;doc.cards=doc.cards.filter(c=>c.id!==id);openCardIds.delete(id);}
+      if(action==="up"){const idx=doc.cards.indexOf(card);if(idx>0)[doc.cards[idx-1],doc.cards[idx]]=[doc.cards[idx],doc.cards[idx-1]];}
+      if(action==="down"){const idx=doc.cards.indexOf(card);if(idx<doc.cards.length-1)[doc.cards[idx+1],doc.cards[idx]]=[doc.cards[idx],doc.cards[idx+1]];}
+      if(action==="addrow"){card.rows=card.rows||[];card.rows.push({leftLabel:"",discount:"40%",subLabel:"",price:"10만원"});}
+      if(action==="delrow"){card.rows.splice(parseInt(ri),1);}
+      if(action==="unbreak"){card.rowBreakBefore=false;}
+      renderCardList();render();save();
+    };
+  });
+  document.querySelectorAll("[data-bind]").forEach(el=>{
+    el.oninput=el.onchange=e=>{
+      const k=el.dataset.bind,id=el.dataset.id;
+      const card=doc.cards.find(c=>c.id===id);
+      if(!card)return;
+      if(el.type==="checkbox")card[k]=el.checked;else card[k]=el.value;
+      render();save();
+      if(k==="name"||k==="accent"||k==="rowBreakBefore")renderCardList();
+    };
+  });
+  document.querySelectorAll("[data-rbind]").forEach(el=>{
+    el.oninput=e=>{
+      const k=el.dataset.rbind,id=el.dataset.id,ri=parseInt(el.dataset.ri);
+      const card=doc.cards.find(c=>c.id===id);
+      if(!card||!card.rows[ri])return;
+      card.rows[ri][k]=el.value;
+      render();save();
+    };
+  });
+}
+
+const canvas=$("canvas"),ctx=canvas.getContext("2d");
+const RATIO_SIZE={"1:1":[1080,1080],"4:5":[1080,1350],"9:16":[1080,1920]};
+
+function render(target=canvas,targetCtx=ctx,ratio=doc.meta.ratio){
+  const [W,H]=RATIO_SIZE[ratio];
+  target.width=W;target.height=H;
+  const c=targetCtx;
+  const m=doc.meta;
+  const theme=m.themeColor;
+  const grad=c.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,lighten(theme,0.15));
+  grad.addColorStop(1,theme);
+  c.fillStyle=grad;c.fillRect(0,0,W,H);
+  const topPad=H*0.06;
+  const brandY=topPad+24;
+  c.fillStyle=darken(theme,0.4);
+  c.font="600 24px Pretendard,sans-serif";c.textAlign="center";
+  c.fillText(m.brand,W/2,brandY);
+  const titleY=brandY+70;
+  c.fillStyle="#1D1D1F";
+  let titleFs=60;c.font=`800 ${titleFs}px Pretendard,sans-serif`;
+  while(c.measureText(m.title).width>W*0.86&&titleFs>32){titleFs-=2;c.font=`800 ${titleFs}px Pretendard,sans-serif`;}
+  c.fillText(m.title,W/2,titleY);
+  const periodY=titleY+50;
+  c.fillStyle=darken(theme,0.4);
+  c.font="500 22px Pretendard,sans-serif";
+  c.fillText(`${m.period} / ${m.periodSuffix}`,W/2,periodY);
+  const cardsTop=periodY+50;
+  const bottomPad=80;
+  const cardsBottom=H-bottomPad;
+  const sidePad=W*0.06;
+  const gap=18;
+  const rows=computeRows(doc.cards,m.columns);
+  if(rows.length===0){
+    c.fillStyle="#6E6E73";c.font="500 28px Pretendard,sans-serif";
+    c.fillText("좌측에서 카드를 추가하세요",W/2,(cardsTop+cardsBottom)/2);
+  } else {
+    const rowH=(cardsBottom-cardsTop-gap*(rows.length-1))/rows.length;
+    let cy=cardsTop;
+    rows.forEach(row=>{
+      const totalW=W-sidePad*2;
+      const cardCount=row.length;
+      const cardW=(totalW-gap*(cardCount-1))/cardCount;
+      let cx=sidePad;
+      row.forEach(card=>{
+        const w=card.fullWidth&&cardCount===1?totalW:cardW;
+        drawCard(c,cx,cy,w,rowH,card);
+        cx+=w+gap;
+      });
+      cy+=rowH+gap;
+    });
+  }
+  c.fillStyle=darken(theme,0.4);
+  c.font="500 22px Pretendard,sans-serif";c.textAlign="center";
+  c.fillText(m.footer,W/2,H-40);
+}
+
+function computeRows(cards,defaultCols){
+  if(!cards.length)return [];
+  const rows=[];let currentRow=[];
+  cards.forEach((card,i)=>{
+    if(card.rowBreakBefore&&currentRow.length>0){rows.push(currentRow);currentRow=[];}
+    if(card.fullWidth||card.isGroupHeader){
+      if(currentRow.length>0){rows.push(currentRow);currentRow=[];}
+      rows.push([card]);
+    } else {
+      currentRow.push(card);
+      if(currentRow.length>=defaultCols){rows.push(currentRow);currentRow=[];}
+    }
+  });
+  if(currentRow.length>0)rows.push(currentRow);
+  return rows;
+}
+
+function drawRoundRect(c,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+function drawCard(c,x,y,w,h,card){
+  if(card.isGroupHeader){drawGroupHeader(c,x,y,w,h,card);return;}
+  c.fillStyle="rgba(0,0,0,0.07)";
+  drawRoundRect(c,x,y+3,w,h,18);c.fill();
+  c.fillStyle="#FFFFFF";
+  drawRoundRect(c,x,y,w,h,18);c.fill();
+  if(card.accent){
+    c.strokeStyle="#0066FF";c.lineWidth=3;
+    drawRoundRect(c,x+1.5,y+1.5,w-3,h-3,17);c.stroke();
+  }
+  const padX=w*0.07;
+  const padY=h*0.08;
+  let cy=y+padY+10;
+  c.textAlign="center";
+  c.fillStyle="#1D1D1F";
+  const nameFsMax=Math.min(w*0.085,30);
+  const nameLines=wrapText(c,card.name,w-padX*2,nameFsMax,16,"800");
+  nameLines.forEach(line=>{
+    c.font=`800 ${line.fs}px Pretendard,sans-serif`;
+    c.fillText(line.text,x+w/2,cy);
+    cy+=line.fs*1.15;
+  });
+  if(card.subtitle){
+    cy+=2;
+    c.fillStyle="#8E8E93";
+    const subFs=Math.min(w*0.06,18);
+    c.font=`500 ${subFs}px Pretendard,sans-serif`;
+    c.fillText(card.subtitle,x+w/2,cy);
+    cy+=subFs*1.3;
+  }
+  if(card.headerLabel){
+    cy+=6;
+    const lFs=Math.min(w*0.055,16);
+    c.font=`600 ${lFs}px Pretendard,sans-serif`;
+    const tw=c.measureText(card.headerLabel).width+20;
+    const bx=x+(w-tw)/2;
+    c.fillStyle="#F5F5F7";
+    drawRoundRect(c,bx,cy-lFs*0.85,tw,lFs*1.7,6);c.fill();
+    c.fillStyle="#6E6E73";
+    c.fillText(card.headerLabel,x+w/2,cy+lFs*0.1);
+    cy+=lFs*2+4;
+  } else { cy+=4; }
+  c.strokeStyle="#E5E5EA";c.lineWidth=1;
+  c.beginPath();c.moveTo(x+padX,cy);c.lineTo(x+w-padX,cy);c.stroke();
+  cy+=14;
+  const footerHeight=card.footer?24:0;
+  const availableH=(y+h-padY-footerHeight)-cy;
+  const rowCount=card.rows.length;
+  if(rowCount>0){
+    const rowH=availableH/rowCount;
+    card.rows.forEach((row,ri)=>{drawPriceRow(c,x,cy+ri*rowH,w,rowH,row,padX);});
+  }
+  if(card.footer){
+    const fFs=Math.min(w*0.05,13);
+    c.fillStyle="#8E8E93";
+    c.font=`500 ${fFs}px Pretendard,sans-serif`;c.textAlign="center";
+    c.fillText(card.footer,x+w/2,y+h-padY-4);
+  }
+}
+
+function drawPriceRow(c,x,y,w,h,row,padX){
+  const hasLeftLabel=!!row.leftLabel;
+  const hasSubLabel=!!row.subLabel;
+  const hasDiscount=!!row.discount;
+  const cx=x+w/2;
+  const isPercentLeft=/%/.test(row.leftLabel);
+  const showLeftBig=hasLeftLabel&&isPercentLeft;
+  const leftPad=x+padX;
+  const rightPad=x+w-padX;
+  if(showLeftBig){
+    const pctFs=Math.min(h*0.42,36);
+    c.fillStyle="#FF3366";
+    c.font=`800 ${pctFs}px Pretendard,sans-serif`;
+    c.textAlign="left";
+    c.fillText(row.leftLabel,leftPad,y+h/2+pctFs*0.35);
+    c.textAlign="right";
+    const priceFs=Math.min(h*0.48,32);
+    if(hasSubLabel){
+      const subFs=Math.min(h*0.18,12);
+      c.fillStyle="#8E8E93";
+      c.font=`500 ${subFs}px Pretendard,sans-serif`;
+      c.fillText(row.subLabel,rightPad,y+h/2-6);
+      c.fillStyle="#FF3366";
+      c.font=`900 ${priceFs}px Pretendard,sans-serif`;
+      c.fillText(row.price,rightPad,y+h/2+priceFs*0.55);
+    } else {
+      c.fillStyle="#FF3366";
+      c.font=`900 ${priceFs}px Pretendard,sans-serif`;
+      c.fillText(row.price,rightPad,y+h/2+priceFs*0.4);
+    }
+  } else if(hasDiscount){
+    c.textAlign="center";
+    const pctFs=Math.min(h*0.28,24);
+    c.fillStyle="#FF3366";
+    c.font=`800 ${pctFs}px Pretendard,sans-serif`;
+    c.fillText(row.discount,cx,y+h*0.32);
+    if(hasSubLabel){
+      const subFs=Math.min(h*0.16,12);
+      c.fillStyle="#8E8E93";
+      c.font=`500 ${subFs}px Pretendard,sans-serif`;
+      c.fillText(row.subLabel,cx,y+h*0.52);
+    }
+    const priceFs=Math.min(h*0.42,38);
+    c.fillStyle="#FF3366";
+    c.font=`900 ${priceFs}px Pretendard,sans-serif`;
+    c.fillText(row.price,cx,y+h*0.92);
+  } else {
+    c.textAlign="center";
+    const priceFs=Math.min(h*0.6,44);
+    if(hasSubLabel){
+      const subFs=Math.min(h*0.2,14);
+      c.fillStyle="#8E8E93";
+      c.font=`500 ${subFs}px Pretendard,sans-serif`;
+      c.fillText(row.subLabel,cx,y+h*0.35);
+      c.fillStyle="#FF3366";
+      c.font=`900 ${priceFs}px Pretendard,sans-serif`;
+      c.fillText(row.price,cx,y+h*0.85);
+    } else {
+      c.fillStyle="#FF3366";
+      c.font=`900 ${priceFs}px Pretendard,sans-serif`;
+      c.fillText(row.price,cx,y+h/2+priceFs*0.35);
+    }
+  }
+}
+
+function drawGroupHeader(c,x,y,w,h,card){
+  c.fillStyle="#FFFFFF";
+  drawRoundRect(c,x,y,w,h,14);c.fill();
+  c.strokeStyle="#1D1D1F";c.lineWidth=1.5;
+  drawRoundRect(c,x,y,w,h,14);c.stroke();
+  c.fillStyle="#1D1D1F";c.textAlign="center";
+  const fs=Math.min(h*0.5,28);
+  c.font=`700 ${fs}px Pretendard,sans-serif`;
+  c.fillText(card.name,x+w/2,y+h/2+fs*0.35);
+}
+
+function wrapText(c,text,maxW,fsMax,fsMin,weight){
+  if(!text)return [];
+  let fs=fsMax;
+  c.font=`${weight} ${fs}px Pretendard,sans-serif`;
+  while(c.measureText(text).width>maxW&&fs>fsMin){
+    fs-=1;c.font=`${weight} ${fs}px Pretendard,sans-serif`;
+  }
+  if(c.measureText(text).width<=maxW)return [{text,fs}];
+  const words=text.split(/(\s|[+])/);
+  const lines=[];let cur="";
+  c.font=`${weight} ${fsMin}px Pretendard,sans-serif`;
+  for(const word of words){
+    const test=cur+word;
+    if(c.measureText(test).width>maxW&&cur){lines.push(cur);cur=word;}
+    else{cur=test;}
+  }
+  if(cur)lines.push(cur);
+  return lines.map(l=>({text:l,fs:fsMin}));
+}
+
+function save(){try{localStorage.setItem("barog_doc",JSON.stringify(doc));}catch(e){}}
+function load(){try{const s=localStorage.getItem("barog_doc");if(s){doc=JSON.parse(s);migrate();return true;}}catch(e){}return false;}
+function migrate(){
+  if(!doc.meta.columns)doc.meta.columns=3;
+  if(!doc.meta.ratio)doc.meta.ratio="1:1";
+  doc.cards.forEach(c=>{if(!c.id)c.id=uid();if(!c.rows)c.rows=[];});
+}
+
+$("btnBackup").onclick=()=>{
+  const blob=new Blob([JSON.stringify(doc,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`바로그_${doc.meta.title.replace(/\s+/g,"_")}_${Date.now()}.json`;
+  a.click();
+  showToast("백업 저장 완료","success");
+};
+$("btnRestore").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{doc=JSON.parse(ev.target.result);migrate();renderAside();render();save();showToast("복원 완료","success");}
+    catch(err){showToast("파일 형식이 잘못되었습니다","error");}
+  };
+  r.readAsText(file);
+};
+$("btnPresets").onclick=()=>{
+  const grid=$("presetGrid");
+  grid.innerHTML=Object.keys(PRESETS).map(name=>`<button class="preset-btn" data-preset="${name}">${name}</button>`).join("");
+  grid.querySelectorAll(".preset-btn").forEach(b=>{
+    b.onclick=()=>{
+      doc=JSON.parse(JSON.stringify(PRESETS[b.dataset.preset]));
+      openCardIds=new Set(doc.cards.map(c=>c.id));
+      renderAside();render();save();
+      $("presetDialog").close();
+      showToast(`"${b.dataset.preset}" 로드 완료`,"success");
+    };
+  });
+  $("presetDialog").showModal();
+};
+$("btnDownload").onclick=()=>$("dlCurrent").click();
+$("dlCurrent").onclick=()=>{
+  const url=canvas.toDataURL("image/png");
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`${doc.meta.title.replace(/\s+/g,"_")}_${doc.meta.ratio.replace(":","x")}.png`;
+  a.click();
+};
+$("dlAllRatios").onclick=async()=>{
+  showToast("3개 비율 생성 중…");
+  const zip=new JSZip();
+  for(const r of ["1:1","4:5","9:16"]){
+    const off=document.createElement("canvas");
+    const offCtx=off.getContext("2d");
+    render(off,offCtx,r);
+    await new Promise(res=>off.toBlob(b=>{zip.file(`${doc.meta.title.replace(/\s+/g,"_")}_${r.replace(":","x")}.png`,b);res();},"image/png"));
+  }
+  const blob=await zip.generateAsync({type:"blob"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`${doc.meta.title.replace(/\s+/g,"_")}_전체비율.zip`;
+  a.click();
+  showToast("ZIP 다운로드 완료","success");
+};
+
+window.addEventListener("load",()=>{
+  if(!load()){
+    doc=JSON.parse(JSON.stringify(PRESETS["1회체험가 이벤트"]));
+    openCardIds=new Set(doc.cards.map(c=>c.id));
+  }
+  renderAside();
+  render();
+});
+if(document.fonts){document.fonts.ready.then(()=>render());}
+</script>
+</body>
+</html>
